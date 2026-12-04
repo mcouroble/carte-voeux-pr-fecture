@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <!-- Some standard html stuff -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- A short and witty title does the trick -->
+  <title>AR Example with Aframe and MindAR</title>
+  <!-- Import Scripts for Aframe, mind-ar and Aframe extras for animation -->
+  <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.6.0/dist/aframe-extras.min.js"></script>
+
+  <script>
+    /*
+     * ar-video: put this on a MindAR target entity.
+     * - Plays the video when the target is found, pauses when it is lost.
+     * - The <video> element has `loop`, so it restarts when it ends.
+     * - Sizes the plane to the video's real aspect ratio.
+     * - Falls back to a "tap to play" prompt if the browser blocks autoplay.
+     */
+    AFRAME.registerComponent('ar-video', {
+      schema: {
+        src: { type: 'selector' },        // the <video> element, e.g. #vid1
+        width: { type: 'number', default: 1 } // plane width (1 = width of the target image)
+      },
+
+      init() {
+        const video = this.data.src;
+        const plane = this.el.querySelector('a-video');
+        this.video = video;
+
+        if (!video) { console.error('[ar-video] video element not found – check the src selector'); return; }
+
+        // Set these as properties too: some browsers ignore the HTML attributes
+        video.muted = true;
+        video.defaultMuted = true;
+        video.playsInline = true;
+        video.setAttribute('playsinline', '');
+        video.setAttribute('webkit-playsinline', '');
+
+        // Report loading problems (wrong path, CORS, unsupported codec)
+        video.addEventListener('error', () => {
+          const codes = { 1: 'aborted', 2: 'network error', 3: 'decode error (codec?)', 4: 'source not supported / not found / CORS' };
+          const err = video.error;
+          console.error('[ar-video] video error:', err ? codes[err.code] || err.code : 'unknown', video.currentSrc);
+        });
+        video.addEventListener('playing', () => console.log('[ar-video] playing'));
+
+        // Unlock playback on the first tap anywhere, so later play() calls are allowed
+        const unlock = () => {
+          video.play().then(() => {
+            if (!this.visible) video.pause();
+          }).catch(() => { });
+          window.removeEventListener('touchend', unlock);
+          window.removeEventListener('click', unlock);
+        };
+        window.addEventListener('touchend', unlock);
+        window.addEventListener('click', unlock);
+
+        // Match the plane's height to the video's aspect ratio
+        const resize = () => {
+          if (!video.videoWidth) return;
+          const h = this.data.width * (video.videoHeight / video.videoWidth);
+          plane.setAttribute('width', this.data.width);
+          plane.setAttribute('height', h);
+        };
+        if (video.readyState >= 1) resize();
+        video.addEventListener('loadedmetadata', resize);
+
+        this.el.addEventListener('targetFound', () => { this.visible = true; this.play(); });
+        this.el.addEventListener('targetLost', () => { this.visible = false; video.pause(); });
+      },
+
+      play() {
+        console.log('[ar-video] target found, trying to play');
+        const p = this.video.play();
+        if (p && p.catch) {
+          p.catch((e) => {
+            console.warn('[ar-video] play() rejected:', e.name, e.message);
+            // Autoplay was blocked: wait for one tap, then play
+            const prompt = document.getElementById('tap-to-play');
+            prompt.style.display = 'flex';
+            prompt.addEventListener('click', () => {
+              prompt.style.display = 'none';
+              this.video.play();
+            }, { once: true });
+          });
+        }
+      }
+    });
+  </script>
+
+  <style>
+    body {
+      margin: 0;
+    }
+
+    #tap-to-play {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, .5);
+      color: #fff;
+      font: 600 20px sans-serif;
+    }
+  </style>
+
+</head>
+
+<body>
+  <div id="tap-to-play">Tap to play video</div>
+  <!-- Create a Scene and identify the image target -->
+  <a-scene
+    mindar-image="imageTargetSrc: ./cartevoeux.mind; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.001; missTolerance: 5; warmupTolerance: 5;"
+    color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights"
+    device-orientation-permission-ui="enabled: false" vr-mode-ui="enabled: false" id="scene">
+
+    <!-- Load an asset - GLTF Model -->
+    <a-assets>
+      <!-- <a-asset-item id="Planet" response-type="arraybuffer" src="./Little_Planet.glb"></a-asset-item> -->
+
+      <video id="ar-vid" src="./meilleurs_voeux_2027_prefecture.mp4" preload="auto" loop="true" muted="true" playsinline
+        webkit-playsinline crossorigin="anonymous"></video>
+    </a-assets>
+
+    <!-- Add a camera -->
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <!-- call the entity and load the model -->
+    <a-entity mindar-image-target="targetIndex: 0" ar-video="src: #ar-vid; width: 1">
+      <a-video src="#ar-vid" position="0 0 0" rotation="0 0 0" scale="1.5, 1.5" ></a-video>
+    </a-entity>
+    <!-- <a-gltf-model
+                animation-mixer
+                position="0 0 0.0"
+                rotation="0 90 0"
+                scale="0.2 0.2 0.2"
+                src="#Planet"
+                id="DerPlanet"
+            ></a-gltf-model> -->
+    </a-entity>
+  </a-scene>
+</body>
