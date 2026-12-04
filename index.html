@@ -95,26 +95,100 @@
   <style>
     body {
       margin: 0;
+      overflow: hidden;
+      background: #131b42;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
 
+    /* Écran "Tap to play" aux couleurs de la carte */
     #tap-to-play {
       display: none;
       position: fixed;
       inset: 0;
       z-index: 99999;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: rgba(0, 0, 0, .5);
-      color: #fff;
-      font: 600 20px sans-serif;
+      gap: 14px;
+      background: radial-gradient(circle at top, #232d63 0%, #131b42 100%);
+      color: #d4af6a;
+      text-align: center;
+      padding: 24px;
+      cursor: pointer;
+    }
+
+    #tap-to-play .badge-annee {
+      font-size: 15px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #f5c156;
+    }
+
+    #tap-to-play .btn-lancer {
+      padding: 14px 28px;
+      border: 1.5px solid #d4af6a;
+      border-radius: 50px;
+      background: rgba(212, 175, 106, 0.14);
+      color: #fff6e0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 24px rgba(245, 193, 86, 0.25);
+    }
+
+    /* Personnalisation de l'écran de chargement MindAR */
+    .mindar-ui-loading {
+      background: radial-gradient(circle at top, #232d63 0%, #131b42 100%) !important;
+    }
+
+    .mindar-ui-loading .loader {
+      border-top-color: #f5c156 !important;
+      border-right-color: rgba(212, 175, 106, 0.2) !important;
+      border-bottom-color: rgba(212, 175, 106, 0.2) !important;
+      border-left-color: rgba(212, 175, 106, 0.2) !important;
+    }
+
+    /* Viseur de scan doré au lieu du blanc standard */
+    .mindar-ui-scanning .scanning .inner {
+      border-color: rgba(212, 175, 106, 0.45) !important;
+    }
+
+    .mindar-ui-scanning .scanning .inner .scanline {
+      background: linear-gradient(90deg, transparent, #f5c156, transparent) !important;
+      box-shadow: 0 0 12px #f5c156;
+    }
+
+    /* Petit bandeau discret en haut pendant le scan */
+    #ar-header {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      background: rgba(19, 27, 66, 0.82);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(212, 175, 106, 0.6);
+      color: #f7e6be;
+      padding: 8px 18px;
+      border-radius: 30px;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
   </style>
 
 </head>
 
 <body>
-  <div id="tap-to-play">Tap to play video</div>
   <!-- Create a Scene and identify the image target -->
+  <div id="ar-header">✦ 2027 • Visez la carte de vœux avec la caméra ✦</div>
+
+  <div id="tap-to-play">
+    <div class="badge-annee">✦ Meilleurs Vœux 2027 ✦</div>
+    <div class="btn-lancer">▶ Toucher pour lancer l'animation</div>
+  </div>
   <a-scene
     mindar-image="imageTargetSrc: ./cartevoeux.mind; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.001; missTolerance: 5; warmupTolerance: 5;"
     color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights"
@@ -133,7 +207,7 @@
 
     <!-- call the entity and load the model -->
     <a-entity mindar-image-target="targetIndex: 0" ar-video="src: #ar-vid; width: 1">
-      <a-video src="#ar-vid" position="0 0 0" rotation="0 0 0" scale="1 1 1"></a-video>
+      <a-video src="#ar-vid" position="0 0 0" rotation="0 0 0" scale="1.2 1.2 1.2"></a-video>
     </a-entity>
     <!-- <a-gltf-model
                 animation-mixer
